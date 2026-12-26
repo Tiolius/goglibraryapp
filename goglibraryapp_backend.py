@@ -23,9 +23,9 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from goglibraryapp_updater import available_release, download_update
 from goglibraryapp_settings import DOWNLOAD_FIELDS, LOG_FIELDS, UPDATE_FIELDS, cli_options, language_codes, load_settings, save_settings, validate_settings
 
-APP_VERSION = "0.10.2"
+APP_VERSION = "0.10.3"
 APP_AUTHOR = "Evered"
-APP_VERSION_DATE = "2026-12-10"
+APP_VERSION_DATE = "2026-12-26"
 PROJECT = Path(__file__).resolve().parent
 CLI = PROJECT / "gogrepoc.py"
 SETTINGS = PROJECT / "goglibraryapp-settings.json"

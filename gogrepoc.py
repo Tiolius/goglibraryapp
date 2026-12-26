@@ -2568,7 +2568,7 @@ def cmd_update(os_list, lang_list, skipknown, updateonly, partial, ids, skipids,
                 gamesdb[item_idx] = item
             else:
                 gamesdb.append(item)
-            if item.has_updates and os.environ.get('GOGLIBRARYAPP_REPORT_UPDATES') == '1':
+            if (item_idx is None or item.has_updates) and os.environ.get('GOGLIBRARYAPP_REPORT_UPDATES') == '1':
                 info('GOGLIBRARYAPP_UPDATE %s %s', item.id, item.title)
         except Exception:
             warn("Could not update {}. It will be retried on resume.".format(item.title))
