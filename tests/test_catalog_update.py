@@ -14,8 +14,8 @@ class CatalogUpdateTests(unittest.TestCase):
     def test_partial_refresh_saves_successes_and_retries_failed_game(self):
         products = [
             dict(id=game_id, slug=f"game-{game_id}", title=f"Game {game_id}",
-                 category="test", url="", image="", rating=0, updates=1)
-            for game_id in (101, 102, 103)
+                 category="test", url="", image="", rating=0, updates=updates)
+            for game_id, updates in ((101, 0), (102, 1), (103, 1), (104, 0))
         ]
         nested_dlc = dict(title="Nested DLC", backgroundImage="", cdKey="",
                           downloads=[("English", {"windows": []})], galaxyDownloads=[], extras=[], dlcs=[])
@@ -42,15 +42,24 @@ class CatalogUpdateTests(unittest.TestCase):
         original_dir = Path.cwd()
         with TemporaryDirectory() as temporary, patch.object(cli, "request", side_effect=request), \
                 patch.object(cli, "makeGOGSession"), patch.object(cli, "log_exception"), \
+                patch.object(cli, "info", wraps=cli.info) as info, \
                 patch.dict(os.environ, {"GOGLIBRARYAPP_REPORT_UPDATES": "1"}):
+            def reported_games():
+                return [call.args[1] for call in info.call_args_list
+                        if call.args[0] == "GOGLIBRARYAPP_UPDATE %s %s"]
+
             os.chdir(temporary)
             try:
-                cli.save_manifest([cli.AttrDict(id=102, title="game-102", long_title="Game 102",
-                                                changelog="", serials={}, downloads=[], extras=[])])
+                cli.save_manifest([
+                    cli.AttrDict(id=game_id, title=f"game-{game_id}", long_title=f"Game {game_id}",
+                                 changelog="", serials={}, downloads=[], extras=[])
+                    for game_id in (102, 104)
+                ])
                 with self.assertRaises(SystemExit) as failure:
                     refresh("resume")
                 self.assertEqual(failure.exception.code, cli.PARTIAL_UPDATE_EXIT)
-                self.assertEqual(attempted, [101, 102, 103])
+                self.assertEqual(attempted, [101, 102, 103, 104])
+                self.assertEqual(reported_games(), [101, 103])
                 games = {game.id: game for game in cli.load_manifest()}
                 self.assertEqual(games[101].available_langs["Expansion"], ["English"])
                 self.assertEqual(games[103].available_os_types["Nested DLC"], {"English": ["windows"]})
@@ -62,9 +71,11 @@ class CatalogUpdateTests(unittest.TestCase):
 
                 attempted.clear()
                 failing.clear()
+                info.reset_mock()
                 refresh("onlyresume")
                 self.assertEqual(attempted, [102])
-                self.assertEqual([game.id for game in cli.load_manifest()], [101, 102, 103])
+                self.assertEqual(reported_games(), [102])
+                self.assertEqual([game.id for game in cli.load_manifest()], [101, 102, 103, 104])
                 checkpoint, = cli.load_resume_manifest()
                 self.assertTrue(checkpoint.complete)
             finally:
